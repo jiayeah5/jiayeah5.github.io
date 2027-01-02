@@ -324,3 +324,8 @@ i{font-style:normal}
 .tb{transform-origin:100px 77px;animation:turn 2.4s infinite var(--ease)}@keyframes turn{0%,25%{transform:none}65%,100%{transform:rotate(90deg)}}
 .crd{height:150px;border:3px dashed #8a5f3e;border-radius:12px;background:#fffdf5;margin:16px 0}.cal .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.cal .act{min-width:64px}
 .songs button[hidden]{display:none}
+/* 簽名：不擋點按；開始畫面在右下角；在 Claude App 的觸控裝置上往上移，讓開 App 的對話框 */
+.sig{pointer-events:none}.sig svg{height:26px;width:auto;display:block}.sig path{fill:#5a5f52}
+.start>.sig{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:24px}.start .sig svg{height:32px}
+.par .sig{margin-top:40px;opacity:.75}.par .sig svg{margin-left:auto}.par .sig path{fill:#8a847c}
+@media(pointer:coarse){.inc .start>.sig{bottom:112px}}

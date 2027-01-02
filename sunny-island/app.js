@@ -37,7 +37,7 @@ const full=()=>{if(!INC||!TOUCH||st.fs===0||isFull())return;const d=document.doc
 const safe=()=>{document.body.classList.toggle('safe',INC&&TOUCH&&!isFull());requestAnimationFrame(()=>measure())};
 document.addEventListener('fullscreenchange',safe);document.addEventListener('webkitfullscreenchange',safe);
 let t0=0; // 連續玩的起點，用來提醒休息
-function start(){screen('start',`${SEA}<h1>晴天小島</h1>${CAT()}<button class="go" id="go">${UI.play}出發</button>`);A.fetch('main').catch(()=>{});
+function start(){document.body.classList.toggle('inc',INC);screen('start',`${SEA}<h1>晴天小島</h1>${CAT()}<button class="go" id="go">${UI.play}出發</button>${SIG}`);A.fetch('main').catch(()=>{});
  $('#go').onclick=()=>{A.boot();full();SFX.pop();t0=Date.now();A.load('main');home('p_hello');A.fetch('zhu').catch(()=>{});A.fetch('eng').catch(()=>{});A.fetch('piano').catch(()=>{})}}
 // 收集到的貼紙在小島上排隊（最多排 14 張，最新的在最後面）；虛線圈是下一張的位置
 const parade=(nw,tagName='button')=>{const n=st.stick.length,a=st.stick.slice(-14);return`<${tagName} class="parade" ${tagName==='button'?'id="pr"':''} style="--n:${a.length+1}" aria-label="收集到 ${n} 張貼紙，打開貼紙簿">${a.map((s,i)=>`<span class="${nw&&i===a.length-1?'new':''}" style="--i:${i}">${stk(s)}</span>`).join('')}${n<STICK.length?'<span class="nx"></span>':''}</${tagName}>`};
@@ -152,7 +152,7 @@ function parent(){
  <h2>要留意的事</h2><ul><li>描字只看有沒有描滿，不檢查筆順。筆順請陪孩子在紙上練。</li><li>注音是家人親自錄的。中文句子、單字和數字是 VoAI 合成的臺灣口音（喬喬），英文也是 VoAI 合成的（樂晰）。讀音和聲調用儀器逐句核對過；如果聽到不對的字，記下來就能單獨重錄。</li><li>要用聽的題目，聲音放完一次才能按答案；看得出答案的題目，隨時可以按。</li><li>「拍拍節奏」用電腦的耳朵判斷，拍得大致像就算對。</li><li>${cloud.on?'貼紙和難度存在你的 Claude 帳號裡。關掉 App、隔天再開都還在，用同一個帳號換裝置也看得到。':cloud.doc&&!cloud.no?'現在沒有連上你的 Claude 帳號，貼紙和難度先存在這台裝置，連上後會自動存過去。':!INC?'貼紙和難度存在這台裝置的瀏覽器裡。在 iPad 用 Safari 按「分享」，再按「加入主畫面」，從主畫面開最不容易不見。清除瀏覽資料會一起清掉。':'貼紙和難度只存在這台裝置的瀏覽器裡。關掉再開有時會被清空，這時貼紙要重新收集。'}</li><li>圖畫由 Gemini 繪製，字型用芫荽，五線譜的譜號取自 Noto Music（都是 OFL 授權）。鋼琴聲是 Salamander Grand Piano 的錄音（Alexander Holm，CC BY 3.0）。</li></ul>
  ${INC&&TOUCH&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)?`<h2>全螢幕</h2><p>孩子玩的時候佔滿整個畫面，比較不會按到遊戲外面。要離開時，從螢幕邊緣滑出系統的返回鍵。</p><button class="txt" id="fs">${st.fs===0?'開啟全螢幕':'關閉全螢幕'}</button>`:''}
  ${REAL.can()?`<h2>鋼琴的真實大小</h2><p>小鋼琴右上角有「真實大小」的按鈕，平板橫放時，琴鍵和真的鋼琴一樣寬（每個白鍵 2.35 公分）。如果量起來不準，可以在這裡校正一次。</p><button class="txt" id="cal">用卡片校正大小</button>`:''}
- <h2>重新開始</h2><p>清除貼紙、難度和完成紀錄。</p><button class="txt" id="z">清除紀錄</button></div>`);
+ <h2>重新開始</h2><p>清除貼紙、難度和完成紀錄。</p><button class="txt" id="z">清除紀錄</button>${SIG}</div>`);
  $('#b').onclick=()=>home();$$('[data-l]').forEach(b=>b.onclick=()=>{st.lv[b.dataset.l]=+b.dataset.i;save();$$(`[data-l="${b.dataset.l}"]`).forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
  const fb=$('#fs');if(fb)fb.onclick=()=>{st.fs=st.fs===0?1:0;save();fb.textContent=st.fs===0?'開啟全螢幕':'關閉全螢幕';if(st.fs)full();else if(isFull())(document.exitFullscreen||document.webkitExitFullscreen).call(document)};
  const cb=$('#cal');if(cb)cb.onclick=()=>{SFX.pop();calib()};
