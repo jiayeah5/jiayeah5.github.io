@@ -16,6 +16,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 var(--sans)}
 header,main,footer{max-width:1144px;margin:0 auto;padding:0 32px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}#books{flex-wrap:nowrap}#book{width:auto;max-width:280px;text-overflow:ellipsis}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 header{padding-top:16px;padding-bottom:12px}
 h1,h2{font-family:var(--hand);font-weight:400;margin:0;line-height:1.25;text-wrap:balance}
 h1{font-size:36px}h2{font-size:26px}
@@ -26,7 +27,7 @@ button:active{background:#dfe9da}
 button.main{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
 button.main:active{background:var(--green2)}
 button.text{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:4px;padding-inline:8px}
-button[aria-pressed=true]{background:#dfe9da;color:#35573f;border-color:#35573f;font-weight:600}
+button.sel{background:#dfe9da;color:#35573f;border-color:#35573f;font-weight:600}
 button:disabled{opacity:.45;cursor:default}
 @media(hover:hover) and (pointer:fine){button:not(:disabled):hover{background:var(--bg2)}button.main:not(:disabled):hover{background:var(--green2)}}
 input,select{width:100%;min-height:44px;padding:6px 12px;border:1px solid var(--control);border-radius:10px;background:#fff}
@@ -94,12 +95,14 @@ h1{font-size:32px}
 main{grid-template-columns:minmax(0,1fr)}
 .stage{position:static}.video{max-height:none}
 }
-@media(max-width:479px){.ctl{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}.ctl .main{grid-column:1/-1;min-height:48px}.ctl button{padding-inline:2px;font-size:16px}.share .box{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:359px){.ctl{gap:4px!important}.ctl button{padding-inline:0!important}}
+@media(max-width:479px){#books{width:100%}#book{flex:1;max-width:none}.ctl{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}.ctl .main{grid-column:1/-1;min-height:48px}.ctl button{padding-inline:2px;font-size:16px}.share .box{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><h1 id="title">音樂段落串接</h1></header>
+<header><h1 id="title">音樂段落串接</h1>
+  <div class="row" id="books"><label for="book" class="vh">我的清單</label><select id="book"></select><button id="newBook" type="button">新清單</button></div></header>
 <main>
 <section class="stage" aria-label="播放">
   <div class="video"><div id="player"><p id="ph">加入連結後，影片會出現在這裡</p></div></div>
@@ -110,7 +113,7 @@ main{grid-template-columns:minmax(0,1fr)}
     <button id="pause">暫停</button>
     <button id="prev">上一段</button>
     <button id="next">下一段</button>
-    <button id="loop" aria-pressed="false" aria-label="整串重複">重複</button>
+    <button id="loop">不重複</button>
   </div>
   <p id="msg" role="alert" hidden></p>
 </section>
@@ -141,11 +144,11 @@ main{grid-template-columns:minmax(0,1fr)}
       <div>
         <label for="link">分享連結</label>
         <input id="link" readonly>
-        <div class="row" style="margin-top:8px"><button id="copy">複製連結</button></div>
-        <p class="help">把連結傳給老師或同學，打開就能播。之後再修改，要重新複製一次。</p>
+        <div class="row" style="margin-top:8px"><button id="copy">複製連結</button><button id="copyText">複製清單文字</button></div>
+        <p class="help">把連結傳給老師或同學，打開就能播；清單文字可以貼進學習單。之後再修改，要重新複製一次。</p>
       </div>
     </div>
-    <p style="margin-top:16px"><button class="text" id="clear">清空，做新的清單</button></p>
+    <p style="margin-top:16px"><button class="text" id="clear">刪除這份清單</button></p>
   </div>
 </section>
 </main>
@@ -2454,7 +2457,7 @@ var qrcode = function() {
 const $=i=>document.getElementById(i), KEY='segment-list-v1', RATES=[.5,.75,1,1.25,1.5,2], FADES=[0,1,2,3,5,8];
 let list={t:'',c:[]}, view=false;          // c: {v 影片, s 開始, e 結束或 null, n 名稱, r 速度, fi 淡入秒, fo 淡出秒}
 let player=null, ready=false, pending=null;
-let cur=-1, mode='free', loaded='', armed=false, began=0, loop=false, state=-1;
+let cur=-1, mode='free', loaded='', armed=false, began=0, loop=0, state=-1;
 const titles={}, durs={};
 let target=0;
 let sel=-1, win=[0,60], drag=null, touched=0;   // 編輯中的段落、剪輯軸顯示的範圍、拖曳狀態
@@ -2505,7 +2508,20 @@ function decode(h){
   const r=clean(d[1],d[2]);if(!r.c.length)throw 0;return r;
 }
 const shareUrl=()=>location.href.split('#')[0]+'#p='+encode();
-function save(){if(!view)try{localStorage.setItem(KEY,JSON.stringify(list))}catch{}}
+/* 每堂課可以各存一份，都留在這台裝置的瀏覽器 */
+let books=[],bk=0;
+const store=()=>{try{localStorage.setItem(KEY+'-books',JSON.stringify([bk,books.map(b=>[b.t,b.c.map(row)])]))}catch{}};
+function save(){if(view)return;books[bk]=list;store();drawBooks()}
+function loadBooks(){
+  try{const d=JSON.parse(localStorage.getItem(KEY+'-books'));if(d){books=d[1].map(b=>clean(b[0],b[1]));bk=Math.min(d[0],books.length-1)}}catch{}
+  if(!books.length){books=[readDraft()];bk=0}   // 第一次用新版時，把舊版的草稿搬過來
+}
+const bookName=b=>b.t||(b.c.length?'未命名，'+b.c.length+' 段':'空白清單');
+function drawBooks(){
+  $('books').hidden=view||(books.length<2&&!list.c.length);
+  $('book').replaceChildren(...books.map((b,i)=>el('option',{value:i,textContent:bookName(b),selected:i===bk})));
+}
+function open(i){bk=i;swap(books[i])}
 function readDraft(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return clean(d.t,d.c.map(c=>[c.v,c.s,c.e,c.n,c.r,c.fi,c.fo]))}catch{}return{t:'',c:[]}}
 
 /* ---------- 畫面 ---------- */
@@ -2742,7 +2758,7 @@ function load(c,from,to,play){
 }
 function whenReady(f){if(ready)f();else{pending=f;if(!window.YT)say(location.protocol==='file:'?fileMsg:'播放器還在載入…')}}
 // 下一段是同一首時，不讓播放器自己停下，由 tick 直接跳過去
-function nextSame(i,m){const n=m==='one'?(loop?list.c[i]:null):list.c[i+1]||(loop?list.c[0]:null);return n?.v===list.c[i].v}
+function nextSame(i,m){const n=loop===2?list.c[i]:m==='one'?null:list.c[i+1]||(loop?list.c[0]:null);return n?.v===list.c[i].v}
 function start(i,m,from){
   if(!list.c[i])return;
   whenReady(()=>{
@@ -2760,10 +2776,11 @@ function browse(i,play=true){
 }
 function advance(){
   armed=false;
+  if(loop===2&&mode!=='free')return start(cur,mode);
   if(mode==='seq'){
     if(cur+1<list.c.length)return start(cur+1,'seq');
     if(loop)return start(0,'seq');
-  }else if(mode==='one'&&loop)return start(cur,'one');
+  }
   const was=mode;mode='done';player.pauseVideo();mark2();
   if(was==='seq')toast('整串播完了');
 }
@@ -2840,7 +2857,7 @@ $('pause').onclick=()=>{
 };
 $('prev').onclick=()=>start(Math.max(0,cur-1),'seq');
 $('next').onclick=()=>{if(cur+1<list.c.length)start(cur+1,'seq');else if(loop)start(0,'seq');else toast('已經是最後一段')};
-$('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',loop)};
+$('loop').onclick=()=>{loop=(loop+1)%3;$('loop').textContent=['不重複','重複全部','重複這段'][loop];$('loop').classList.toggle('sel',!!loop)};
 $('add').onsubmit=ev=>{
   ev.preventDefault();
   const sh=$('url').value.match(/#p=([\w-]+)/);
@@ -2867,18 +2884,30 @@ $('copy').onclick=async()=>{
   const bad=document.querySelector('#ed [aria-invalid=true]');if(bad){bad.focus();toast('有時間還沒改好，請先修正');return}
   try{await navigator.clipboard.writeText($('link').value);toast('已複製分享連結')}catch{$('link').focus();$('link').select();toast('請按複製，把選起來的連結帶走')}
 };
-function swap(next){const old=list;list=next;if(ready&&loaded)player.pauseVideo();cur=sel=-1;mode='free';$('nowTime').textContent='';$('name').value=list.t;changed();draw();return old}
-$('clear').onclick=()=>{const old=swap({t:'',c:[]});toast('已清空',()=>swap(old))};
+$('copyText').onclick=async()=>{
+  const t=(list.t?list.t+'\n':'')+list.c.map((c,i)=>(i+1)+'. '+[label(i),titles[c.v],info(c),'https://youtu.be/'+c.v+(c.s?'?t='+Math.floor(c.s):'')].filter(Boolean).join('｜')).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('已複製清單文字')}catch{toast('瀏覽器不讓網頁複製，請改用分享連結')}
+};
+function swap(next){const old=list;list=next;if(ready&&loaded)player.pauseVideo();cur=sel=-1;mode='free';$('nowTime').textContent='';$('name').value=list.t;changed();draw();drawBooks();if(ready&&list.c.length){cueFirst();touched=list.c[0].s}if(sel>=0){fit(list.c[sel]);place()}return old}
+$('book').onchange=()=>open(+$('book').value);
+$('newBook').onclick=()=>{const k=books.findIndex(b=>!b.c.length&&!b.t);if(k<0)books.push({t:'',c:[]});open(k<0?books.length-1:k);$('url').focus()};
+$('clear').onclick=()=>{const at=bk,[old]=books.splice(at,1);if(!books.length)books.push({t:'',c:[]});open(Math.min(at,books.length-1));
+  toast('已刪除清單',()=>{if(books.length===1&&!books[0].c.length&&!books[0].t)books=[];books.splice(at,0,old);open(Math.min(at,books.length-1))})};
 $('fork').onclick=()=>{
-  const mine=readDraft();view=false;history.replaceState(null,'',location.href.split('#')[0]);
+  view=false;history.replaceState(null,'',location.href.split('#')[0]);
+  // 存成新的一份，不動到原本的清單；同一份重複打開就不再多存
+  const same=books.findIndex(b=>JSON.stringify([b.t,b.c.map(row)])===JSON.stringify([list.t,list.c.map(row)]));
+  const blank=books.findIndex(b=>!b.c.length&&!b.t);
+  bk=same>=0?same:blank>=0?blank:books.length;
   $('name').value=list.t;changed();sel=Math.max(cur,0);draw();fit(list.c[sel]);place();drawShare();
-  if(mine.c.length)toast('已換成這份清單',()=>swap(mine));else toast('可以開始修改了');
+  toast('已存到這台裝置，可以開始修改');
 };
 function boot(){
+  loadBooks();
   const m=location.hash.match(/^#p=(.+)/);view=false;say('');
-  if(m){try{list=decode(m[1]);view=true}catch{list=readDraft();say('這個分享連結不完整，請對方重新複製一次。')}}
-  else list=readDraft();
-  cur=sel=-1;$('name').value=list.t;draw();if(sel>=0&&!view){touched=list.c[sel].s;fit(list.c[sel]);place()};drawShare();
+  if(m){try{list=decode(m[1]);view=true}catch{list=books[bk];say('這個分享連結不完整，請對方重新複製一次。')}}
+  else list=books[bk];
+  cur=sel=-1;$('name').value=list.t;drawBooks();draw();if(sel>=0&&!view){touched=list.c[sel].s;fit(list.c[sel]);place()};drawShare();
   if(ready&&list.c.length)cueFirst();
 }
 addEventListener('hashchange',boot);
