@@ -8,4 +8,4 @@
 
 `sunny-island/` 是「晴天小島」，給學齡前孩子玩的學習小遊戲。素材來源和授權寫在 `sunny-island/CREDITS.html`。
 
-`music-segments/` 是「音樂段落串接」，把 YouTube 影片的段落排好、依序播放，再用連結分享。只用官方嵌入播放器，不下載音樂。
+`music-segments/` 是「樂段串串」，把 YouTube 影片的段落排好、依序播放，再用連結分享。只用官方嵌入播放器，不下載音樂。
