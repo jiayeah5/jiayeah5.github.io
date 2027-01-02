@@ -21,7 +21,7 @@ header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-conte
 header{padding-top:16px;padding-bottom:12px}
 h1,h2{font-family:var(--hand);font-weight:400;margin:0;line-height:1.25;text-wrap:balance}
 h1{font-size:36px}h2{font-size:26px}
-p{margin:0;text-wrap:pretty;max-width:36em}
+p{margin:0;text-wrap:pretty}
 button,input,select{font:inherit;color:inherit;touch-action:manipulation}
 button{min-height:44px;padding:6px 14px;border:1px solid var(--control);border-radius:10px;background:#fff;cursor:pointer;user-select:none;-webkit-user-select:none;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:background-color .12s}
 button:active{background:#dfe9da}
@@ -81,7 +81,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;ali
 #msg{margin-top:12px;padding:10px 14px;background:#f7ded2;color:#8a3d29;border-radius:4px;overflow-wrap:anywhere}
 form{margin:24px 0}
 .add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:4px}
-footer ul{list-style:none;margin:0;padding:0;line-height:1.7}footer li{text-wrap:pretty}.cl{display:inline-block}
+#clear{margin-left:-9px}footer::before{content:"";border-top:1px solid var(--line)}footer ul{list-style:none;margin:0;padding:0;line-height:1.7;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px}footer .sig{align-self:flex-end}footer li{text-wrap:pretty}.cl{display:inline-block}
 #cat{height:64px;width:auto;margin:-8px 0 -12px 20px;vertical-align:bottom}#cat2{display:block;width:min(220px,60%);height:auto;margin:0 0 12px}body.none #cat{display:none}
 .err{color:var(--danger);font-size:16px}
 .help{color:var(--soft);font-size:16px;margin-top:6px}
@@ -105,7 +105,7 @@ ol{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
 #toast button{background:none;color:#fff;border-color:#fff}
 #bar{display:none}
 .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px;fill:currentColor}
-footer{padding-top:48px;padding-bottom:calc(24px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:24px;align-items:end;color:var(--soft);font-size:16px}
+footer{padding-top:48px;padding-bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;color:var(--soft);font-size:16px}
 .sig{height:26px;opacity:.75;flex:none}
 @media(max-width:839px){
 #bar{position:fixed;inset:auto 0 0;z-index:4;display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
@@ -139,7 +139,7 @@ main{gap:20px}
 .tools{grid-template-columns:repeat(8,minmax(0,1fr))!important}
 }
 @media(max-width:359px){.ctl button{padding-inline:4px!important}}
-@media(max-width:479px){footer{flex-direction:column;align-items:flex-start;gap:12px}.sig{align-self:flex-end}#books{width:100%}#book{flex:1;max-width:none}.share .box{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:479px){footer ul{grid-template-columns:minmax(0,1fr)}#books{width:100%}#book{flex:1;max-width:none}.share .box{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:839px) and (min-height:520px){.stage{position:sticky;top:0}main:has(input:focus) .stage{position:static}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -191,9 +191,7 @@ main{gap:20px}
         <label for="link">分享連結</label>
         <input id="link" readonly>
         <div class="row" style="margin-top:8px"><button id="copy">複製連結</button><button id="copyText">複製清單文字</button></div>
-        <p class="help">把連結傳給老師或同學，打開就能播。</p>
-        <p class="help">清單文字可以貼進學習單。</p>
-        <p class="help">改過內容，要重新複製一次。</p>
+        <p class="help">把連結傳給老師或同學，打開就能播。清單文字可以貼進學習單。改過內容，要重新複製一次。</p>
       </div>
     </div>
     <p style="margin-top:16px"><button class="text" id="clear">刪除這份清單</button></p>
