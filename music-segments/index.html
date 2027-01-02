@@ -191,6 +191,9 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}#toast{bottom:calc(
 @media(min-width:600px) and (max-width:839px){.stage{display:block;padding:12px}.now{flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:10px 0 2px}#nowNext{flex-basis:100%}#ed{scroll-margin-top:calc(36dvh + 150px)}}
 .zoom button{font-size:16px}@media(min-width:840px){.zoom .row:last-child button{min-width:40px}}
 @media(max-width:479px){#ed{padding:14px 10px}}
+.trim.locked .h{display:none}.trim.locked .sel{background:#dfe9da}
+.done{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:0 8px 0 6px;border-radius:4px;background:#dfe9da;color:#35573f;font-size:15px;font-weight:600;white-space:nowrap}.done svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+li.on .done{background:#fff}#lock{border:2px solid var(--green);color:var(--green2);font-weight:600}
 </style>
 </head>
 <body>
@@ -2594,7 +2597,7 @@ function parseUrl(x){
   return{id,s:m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
 }
 // 沒用到效果的段落維持短格式，舊連結也照樣能讀
-const row=c=>[c.v,c.s,c.e,c.n,...(c.r!==1||c.fi||c.fo||c.m?[c.r,c.fi,c.fo]:[]),...(c.m?[c.m]:[])];
+const row=c=>[c.v,c.s,c.e,c.n,...(c.r!==1||c.fi||c.fo||c.m||c.k?[c.r,c.fi,c.fo]:[]),...(c.m||c.k?[c.m]:[]),...(c.k?[1]:[])];
 const flat=l=>[l.t,l.c.map(row),...(l.g?[l.g]:[])];
 function encode(){
   const b=new TextEncoder().encode(JSON.stringify([$('canEdit').checked?1:2,...flat(list)]));
@@ -2602,7 +2605,7 @@ function encode(){
 }
 function clean(t,c,g,k){
   const num=x=>typeof x==='number'&&isFinite(x)&&x>=0;
-  return{t:String(t||'').slice(0,60),g:String(g||'').slice(0,30),k:String(k||''),c:c.filter(a=>/^[\w-]{11}$/.test(a[0])).slice(0,200).map(a=>({v:a[0],s:num(a[1])?a[1]:0,e:num(a[2])&&a[2]>(num(a[1])?a[1]:0)?a[2]:null,n:String(a[3]||'').slice(0,40),r:RATES.includes(a[4])?a[4]:1,fi:FADES.includes(a[5])?a[5]:0,fo:FADES.includes(a[6])?a[6]:0,m:String(a[7]||'').slice(0,40)}))};
+  return{t:String(t||'').slice(0,60),g:String(g||'').slice(0,30),k:String(k||''),c:c.filter(a=>/^[\w-]{11}$/.test(a[0])).slice(0,200).map(a=>({v:a[0],s:num(a[1])?a[1]:0,e:num(a[2])&&a[2]>(num(a[1])?a[1]:0)?a[2]:null,n:String(a[3]||'').slice(0,40),r:RATES.includes(a[4])?a[4]:1,fi:FADES.includes(a[5])?a[5]:0,fo:FADES.includes(a[6])?a[6]:0,m:String(a[7]||'').slice(0,40),k:a[8]===1}))};
 }
 function decode(h){
   const raw=atob(h.replace(/-/g,'+').replace(/_/g,'/')),d=JSON.parse(new TextDecoder().decode(Uint8Array.from(raw,c=>c.charCodeAt(0))));
@@ -2613,7 +2616,7 @@ const shareUrl=()=>location.href.split('#')[0]+'#p='+encode();
 /* 每堂課可以各存一份，都留在這台裝置的瀏覽器 */
 let books=[],bk=0;
 const store=()=>{try{localStorage.setItem(KEY+'-books',JSON.stringify([bk,books.map(b=>[b.t,b.c.map(row),b.g,b.k||''])]))}catch{}};
-const hash=()=>{let h=7;for(const ch of JSON.stringify(flat(list)))h=Math.imul(h,31)+ch.charCodeAt(0)|0;return''+h};
+const hash=()=>{let h=7;for(const ch of JSON.stringify(flat({...list,c:list.c.map(c=>({...c,k:false}))})))h=Math.imul(h,31)+ch.charCodeAt(0)|0;return''+h};
 function copied(){list.k=hash();store();stale()}
 function stale(){const o=!!list.k&&list.k!==hash();$('copy').classList.toggle('stale',o);$('copy').textContent=o?'內容已更新，請重新複製連結':'複製分享連結'}
 function save(){if(view)return;books[bk]=list;store();drawBooks()}
@@ -2663,13 +2666,14 @@ function drawList(){
   list.c.forEach((c,i)=>L.append(el('li',{},el('div',{className:'head'},
     el('button',{type:'button',className:'pick',ariaLabel:view?'播放 '+label(i):'編輯 '+label(i),onclick:()=>view?start(i,'seq'):select(i)},
       cover(c,i),
-      el('span',{},el('b',{textContent:label(i)}),...(titles[c.v]?[el('small',{textContent:titles[c.v]})]:[]),...(c.m?[el('small',{className:'memo',textContent:c.m})]:[]),el('small',{textContent:info(c)+(c.e!=null||durs[c.v]?'｜'+clock(len(c)):'')})),
+      el('span',{},el('b',{textContent:label(i)}),...(c.k&&!view?[tick_()]:[]),...(titles[c.v]?[el('small',{textContent:titles[c.v]})]:[]),...(c.m?[el('small',{className:'memo',textContent:c.m})]:[]),el('small',{textContent:info(c)+(c.e!=null||durs[c.v]?'｜'+clock(len(c)):'')})),
       ),
     one(i),...(view||list.c.length<2?[]:[grip(i)])),
     ...(view||i===list.c.length-1?[]:[jn(i)]))));
 }
 const live=i=>cur===i&&mode!=='free'&&mode!=='done'&&(state===1||state===3);
 function one(i){const b=B('',()=>live(i)?player.pauseVideo():start(i,'one'),{className:'round small'});b.dataset.n=label(i);return b}
+function tick_(){const t=el('span',{className:'done'});t.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>完成';return t}
 function jn(i){
   const b=B('',()=>listen(i),{className:'join',ariaLabel:'試聽 '+label(i)+' 接到 '+label(i+1)});
   b.innerHTML='<span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="'+ICON[false]+'"/></svg>試聽銜接</span>';return b;
@@ -2724,6 +2728,7 @@ const TOOL={split:'<path d="M12 3v18M4 7h4v10H4M20 7h-4v10h4"/>',copy:'<rect x="
 speed:'<path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/>',fade:'<path d="M3 19L9 6h6l6 13z"/>',time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',order:'<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'};
 // 在黑線的位置切成兩段；兩段接著播時不會中斷
 function split(){
+  if(list.c[sel].k)return toast('這段已完成，要先解除鎖定');
   const c=list.c[sel],t=ready&&loaded===c.v?Math.round(player.getCurrentTime()*10)/10:-1;
   if(t<c.s+.5||t>stop(c)-.5)return toast('先點時間軸，把黑線移到這段中間再分割');
   const b={...c,s:t,n:'',fi:0};c.e=t;c.fo=0;list.c.splice(sel+1,0,b);
@@ -2753,7 +2758,7 @@ function drawEd(){
   };
   const H=(k,t)=>{const h=el('div',{className:'h '+k,id:'h'+k,tabIndex:0});h.setAttribute('role','slider');h.setAttribute('aria-label',t);
     h.onkeydown=ev=>{const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[ev.key];if(d){ev.preventDefault();if(setTime(k,Math.max(0,Math.round(((c[k]??total(c))+d*(ev.shiftKey?5:.5))*10)/10))){touched=c[k];audition(k)}}};return h};
-  const T=el('div',{className:'trim',id:'trim'},el('div',{className:'sel'}),H('s','開始的把手'),H('e','結束的把手'),el('div',{className:'ph'}));
+  const T=el('div',{className:'trim'+(c.k?' locked':''),id:'trim'},el('div',{className:'sel'}),H('s','開始的把手'),H('e','結束的把手'),el('div',{className:'ph'}));
   const tool=(id,t,f,pane)=>{const b=B('',pane?()=>{pane_=pane_===id?'':id;drawPane()}:f,{id:'t_'+id});b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+TOOL[id]+'</svg>';b.append(t);if(pane)b.setAttribute('aria-expanded',false);return b};
   const panes={
     speed:()=>el('div',{className:'chips',role:'group',ariaLabel:'速度'},...RATES.map(x=>{const b=B(x===1?'原速':x+' 倍',()=>{c.r=x;if(i===cur)setRate();changed();drawLine();drawList();drawPane();mark2()},{className:x===c.r?'sel':''});b.setAttribute('aria-pressed',x===c.r);return b})),
@@ -2765,13 +2770,14 @@ function drawEd(){
   };
   const P=el('div',{id:'pane'});
   const drawPane=()=>{for(const k in panes)$('t_'+k)?.setAttribute('aria-expanded',k===pane_);P.replaceChildren(...(panes[pane_]?[panes[pane_]()]:[]))};
-  E.append(el('div',{id:'edHead'},el('h2',{textContent:'剪第 '+(i+1)+' 段'}),B('復原',undo,{id:'undo'}),B('重做',redo,{id:'redo'})),
-    el('p',{id:'range'}),T,el('div',{className:'axis',id:'axis'}),el('p',{className:'src',id:'tip',textContent:'拉把手選範圍；點一下移動黑線。'}),
-    el('div',{className:'row zoom'},el('div',{className:'row'},B('',edPlay,{id:'edplay'}),B('從頭聽',()=>start(i,'one'))),el('div',{className:'row marks'},B('設為起點',()=>mark('s'),{id:'ms'}),B('設為終點',()=>mark('e'),{id:'me'})),el('div',{className:'row'},B('－',()=>zoom(2),{ariaLabel:'縮小時間軸'}),B('＋',()=>zoom(.5),{ariaLabel:'放大時間軸'}),B('整首',()=>{fit(c,true);place()}))),
-    el('div',{className:'tools',role:'toolbar',ariaLabel:'剪輯工具'},
-      tool('split','分割',split),tool('copy','複製',()=>{list.c.splice(i+1,0,{...c,n:''});if(cur>i)cur++;changed();draw();select(i+1);toast('已複製到下一段')}),tool('del','刪除',()=>del(i)),tool('name','命名備註',0,1),
-      tool('speed','速度',0,1),tool('fade','淡入淡出',0,1),tool('time','微調時間',0,1),tool('order','順序',0,1)),P);
-  drawPane();undoState();
+  const lock=()=>{c.k=!c.k;changed();draw();$('lock').focus({preventScroll:true});toast(c.k?'第 '+(i+1)+' 段完成，已鎖定':'已解除鎖定，可以繼續剪')};
+  E.append(el('div',{id:'edHead'},el('h2',{textContent:c.k?'第 '+(i+1)+' 段已完成':'剪第 '+(i+1)+' 段'}),...(c.k?[]:[B('復原',undo,{id:'undo'}),B('重做',redo,{id:'redo'})]),B(c.k?'解除鎖定':'完成',lock,{id:'lock'})),
+    el('p',{id:'range'}),T,el('div',{className:'axis',id:'axis'}),el('p',{className:'src',id:'tip',textContent:c.k?'這段已鎖定，不會被改到；還是可以播放。':'拉把手選範圍；點一下移動黑線。'}),
+    el('div',{className:'row zoom'},el('div',{className:'row'},B('',edPlay,{id:'edplay'}),B('從頭聽',()=>start(i,'one'))),...(c.k?[]:[el('div',{className:'row marks'},B('設為起點',()=>mark('s'),{id:'ms'}),B('設為終點',()=>mark('e'),{id:'me'}))]),el('div',{className:'row'},B('－',()=>zoom(2),{ariaLabel:'縮小時間軸'}),B('＋',()=>zoom(.5),{ariaLabel:'放大時間軸'}),B('整首',()=>{fit(c,true);place()}))),
+    ...(c.k?[]:[el('div',{className:'tools',role:'toolbar',ariaLabel:'剪輯工具'},
+      tool('split','分割',split),tool('copy','複製',()=>{list.c.splice(i+1,0,{...c,n:'',k:false});if(cur>i)cur++;changed();draw();select(i+1);toast('已複製到下一段')}),tool('del','刪除',()=>del(i)),tool('name','命名備註',0,1),
+      tool('speed','速度',0,1),tool('fade','淡入淡出',0,1),tool('time','微調時間',0,1),tool('order','順序',0,1)),P]));
+  if(!c.k)drawPane();undoState();
   pts.clear();pinch=null;T.addEventListener('wheel',wheel,{passive:false});
   T.onpointerdown=down;T.onpointermove=ev=>{if(pts.has(ev.pointerId))pts.set(ev.pointerId,ev.clientX);if(pinch){if(pts.size===2)pinchMove();return}if(drag&&drag.id===ev.pointerId){drag.x=ev.clientX;moveDrag()}};
   T.onpointerup=up;T.onpointercancel=ev=>{if(lift(ev))return;if(drag&&drag.id===ev.pointerId){const d=drag;endDrag();if(d.k!=='p'){c.s=d.s;c.e=d.e;sync()}place()}};
@@ -2810,7 +2816,7 @@ function down(ev){
   if(ev.button||drag)return;
   const T=$('trim'),c=list.c[sel],x=ev.clientX-T.getBoundingClientRect().left,w=T.clientWidth,a=X(c.s,w),b=X(stop(c),w);
   // 把手往外側 30px、往內側最多 14px 都抓得到
-  const inn=Math.min(14,(b-a)/3),k=x>=a-30&&x<=a+inn?'s':x<=b+30&&x>=b-inn?'e':'p';
+  const inn=Math.min(14,(b-a)/3),k=c.k?'p':x>=a-30&&x<=a+inn?'s':x<=b+30&&x>=b-inn?'e':'p';
   drag={id:ev.pointerId,k,x:ev.clientX,x0:ev.clientX,off:k==='s'?x-a:k==='e'?x-b:0,s:c.s,e:c.e,t:0,moved:false,sent:0};
   T.setPointerCapture(ev.pointerId);
   if(ready&&loaded===c.v&&state===1)player.pauseVideo();
