@@ -43,6 +43,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;ali
 #nowName{font-weight:600;overflow-wrap:anywhere}
 #nowTime{flex:none;font-variant-numeric:tabular-nums;color:var(--soft)}
 .tl{display:flex;gap:2px;height:44px;margin-bottom:12px}
+@media(min-width:840px){.stage{display:flex;flex-direction:column}.stage .tl{order:1}.stage .ctl{order:2}.stage #msg{order:3}}
 .tl{touch-action:pan-y;cursor:pointer}.tl button{pointer-events:none}
 .tl button{position:relative;overflow:hidden;min-height:0;height:44px;padding:0;border:0;border-radius:4px;flex-basis:0;min-width:22px;font-weight:600}
 .tl button.on{box-shadow:inset 0 0 0 3px var(--ink)}
@@ -83,20 +84,37 @@ li.on{background:linear-gradient(#dfe9da,#dfe9da) left/100% 100% no-repeat;box-s
 .fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}.fx select{padding-inline:8px}
 .empty{padding:16px 0}ol:empty{display:none}#viewBar{margin-bottom:32px}
 .share{margin-top:32px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:8px;color:var(--ink)}.check input{width:22px;height:22px;min-height:0;accent-color:var(--green);flex:none}
 .share .box{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;margin-top:12px;align-items:start}
 #qr{width:168px;background:#fff;line-height:0}#qr svg{width:100%;height:auto}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:8px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:5}
 #toast button{background:none;color:#fff;border-color:#fff}
+#bar{display:none}
+.ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px;fill:currentColor}
 footer{padding-top:48px;padding-bottom:calc(24px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:24px;align-items:end;color:var(--soft);font-size:16px}
 .sig{height:26px;opacity:.75;flex:none}
 @media(max-width:839px){
+#bar{position:fixed;inset:auto 0 0;z-index:4;display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+#bar button{padding-inline:0;font-size:16px;min-height:48px}
+#pause,#prev,#next,#loop{display:none}
+#toast{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 header,main,footer{padding-inline:20px}
 h1{font-size:32px}
 main{grid-template-columns:minmax(0,1fr)}
-.stage{position:static}.video{max-height:none}
+/* 手機：影片縮到 YouTube 允許的最小尺寸（200×200），固定在上方，編輯時也看得到 */
+main{gap:20px}
+.stage{display:grid;grid-template-columns:clamp(200px,45vw,360px) minmax(0,1fr);gap:8px 12px;position:static;z-index:3;background:var(--bg);margin:0 -20px;padding:8px 20px;border-bottom:1px solid var(--line)}
+.video{max-height:none;grid-row:1/3}
+.now{flex-direction:column;justify-content:flex-start;gap:4px;margin:0;line-height:1.4;overflow:hidden}
+#nowName{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ctl{align-self:end;margin:0!important;display:block!important}.ctl .main{width:100%;white-space:normal;min-height:48px;line-height:1.3}
+.tl{grid-column:1/-1;margin:0}#msg{grid-column:1/-1;margin:0}
+#ed{scroll-margin-top:290px}
 }
-@media(max-width:359px){.ctl{gap:4px!important}.ctl button{padding-inline:0!important}}
-@media(max-width:479px){#books{width:100%}#book{flex:1;max-width:none}.ctl{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}.ctl .main{grid-column:1/-1;min-height:48px}.ctl button{padding-inline:2px;font-size:16px}.share .box{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:359px){.ctl button{padding-inline:4px!important}}
+@media(max-width:479px){#books{width:100%}#book{flex:1;max-width:none}.share .box{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:839px) and (min-height:520px){.stage{position:sticky;top:0}main:has(input:focus) .stage{position:static}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -107,19 +125,19 @@ main{grid-template-columns:minmax(0,1fr)}
 <section class="stage" aria-label="播放">
   <div class="video"><div id="player"><p id="ph">加入連結後，影片會出現在這裡</p></div></div>
   <div class="now"><span id="nowName"></span><span id="nowTime"></span></div>
-  <div class="tl" id="tl" aria-label="段落順序"></div>
   <div class="row ctl">
-    <button class="main" id="all">從頭連續播放</button>
+    <button class="main" id="all">從頭播放</button>
     <button id="pause">暫停</button>
     <button id="prev">上一段</button>
     <button id="next">下一段</button>
     <button id="loop">不重複</button>
   </div>
+  <div class="tl" id="tl" aria-label="段落順序"></div>
   <p id="msg" role="alert" hidden></p>
 </section>
 <section aria-label="段落清單">
   <div id="viewBar" hidden>
-    <p>這是分享給你的段落清單，按「從頭連續播放」就能聽，也可以拖時間軸。</p>
+    <p>這是分享給你的段落清單，按「從頭播放」就能聽，也可以拖時間軸。</p>
     <button id="fork" style="margin-top:12px">編輯這份</button>
   </div>
   <div id="ed"></div>
@@ -139,6 +157,8 @@ main{grid-template-columns:minmax(0,1fr)}
     <h2>分享或交作業</h2>
     <label for="name" style="margin-top:12px">清單名稱</label>
     <input id="name" maxlength="60" autocomplete="off" placeholder="例如：701 第三組 舞曲組曲">
+    <label class="check"><input type="checkbox" id="canEdit"><span>讓對方也能編輯</span></label>
+    <p class="help" id="kind"></p>
     <div class="box">
       <div id="qr"></div>
       <div>
@@ -153,6 +173,9 @@ main{grid-template-columns:minmax(0,1fr)}
 </section>
 </main>
 <footer><p>影片由 YouTube 官方播放器播放，不會下載音樂。iPhone、iPad 不讓網頁調音量，所以聽不到淡入淡出。換影片時可能停頓一下或出現廣告；用登入 YouTube Premium 的瀏覽器播放，可以減少廣告。</p><svg class="sig" viewBox="-4 0 243 74" role="img" aria-label="Jasmine 迦"><path fill="#8a847c" d="M16.6 74.9Q10.9 74.9 6.3 73Q1.7 71.1 -0.9 67.4Q-3.6 63.8 -3.6 58.6Q-3.6 53.8 -1.7 50.7Q0.1 47.6 2.3 46.1Q3.6 45.2 4.7 44.8Q5.8 44.4 6.1 44.4Q6.5 44.4 6.5 44.7Q6.5 45 6.2 45.2Q3.1 47 1.4 50.4Q-0.2 53.9 -0.2 57.9Q-0.2 62.6 1.9 66.1Q4.1 69.5 7.9 71.4Q11.8 73.2 16.8 73.2Q25.3 73.2 33.1 66.5Q40.8 59.8 48 47.8Q50.7 43.2 53.1 38.3Q55.5 33.3 57.7 28.5Q59.8 23.9 61.8 20.1Q63.7 16.4 65.2 13.8Q66.7 11.2 67.3 10.2Q52.1 12.2 43.8 16.7Q35.5 21.1 35.5 28.1Q35.5 31.7 37.4 33.4Q39.2 35.2 41.6 35.2Q44 35.2 46.3 33.7Q48.7 32.2 50.3 29.5Q51.9 26.9 51.9 23.3Q51.9 21.6 50.8 20.5Q50.8 19.9 51.4 19.9Q52.1 19.9 52.7 21Q53.3 22.1 53.3 23.7Q53.3 27.7 51.4 30.6Q49.5 33.5 46.6 35.1Q43.7 36.6 40.6 36.6Q38.3 36.6 36.2 35.6Q34.1 34.6 32.7 32.5Q31.4 30.4 31.4 27.3Q31.4 23.2 34.1 20.2Q36.8 17.1 41.8 15Q46.7 12.8 53.5 11.3Q60.2 9.7 68.3 8.6Q70 6.2 71.4 4.9Q72.8 3.6 74.5 3.6Q75.5 3.6 76 4.1Q76.6 4.5 76.6 5.5Q76.6 6.9 75.5 7.8Q74.3 8.6 72.6 9.1Q70.9 9.6 69.1 9.9Q66.9 13.8 65.2 17.8Q63.6 21.9 62.2 26.1Q60.8 30.3 59.2 34.8Q57.6 39.2 55.4 43.8Q50.9 53.3 45.1 60.3Q39.2 67.3 32 71.1Q24.9 74.9 16.6 74.9ZM70.2 8.4Q72.7 8 73.5 7.4Q74.3 6.8 74.3 6.2Q74.3 5.5 73.6 5.5Q73 5.5 72 6.5Q71.1 7.5 70.2 8.4ZM74.9 52.2Q73.5 52.2 72.5 51.4Q71.4 50.6 71.4 48.2Q71.4 47.2 71.6 46.3Q71.7 45.4 71.9 44.4Q71.4 45.3 70.4 46.6Q69.5 47.9 68.3 49.2Q67.1 50.4 65.9 51.3Q64.7 52.1 63.6 52.1Q62 52.1 61.1 50.7Q60.1 49.3 60.1 47Q60.1 44.6 61.3 41.7Q62.4 38.9 64.4 36.3Q66.4 33.8 68.9 32.1Q71.5 30.5 74.3 30.5Q75.7 30.5 77 31Q78.2 31.4 79.2 32.4Q79.6 32.9 79.6 33.4Q79.6 33.8 79.3 34Q79 34.2 78.5 34.1Q77.9 32 75.7 32Q74.7 32 73.4 32.7Q71.8 33.5 69.9 35.3Q68.1 37.2 66.5 39.5Q64.9 41.8 63.9 44.1Q62.9 46.5 62.9 48.4Q62.9 50.4 64.4 50.4Q65.7 50.4 67.1 49.1Q68.5 47.9 69.8 46Q71.1 44.1 72.2 42.2Q73.3 40.4 73.9 39.2Q74.8 37.6 75.5 36.5Q76.3 35.4 77.8 35.4Q78.4 35.4 79.1 35.6Q79.7 35.8 80.5 35.7Q78.7 37.5 77.3 39.9Q76 42.4 75.2 44.8Q74.5 47.1 74.5 48.8Q74.5 50.6 75.7 50.6Q76.7 50.6 77.8 49.5Q78.9 48.4 80 46.8Q81 45.1 81.9 43.4Q82.8 41.7 83.3 40.4Q83.6 40.4 83.8 40.5Q84.1 40.5 84.1 41Q84 41.2 83.8 41.5Q83.7 41.7 83.4 42.4Q82.9 43.4 82.1 45Q81.2 46.6 80.1 48.2Q79 49.9 77.6 51Q76.3 52.2 74.9 52.2ZM84.6 52.2Q82.1 52.2 80.6 50.7Q79.1 49.2 79.1 47.5Q79.1 46.1 79.8 45Q80.5 43.8 81.6 43.8L81.7 43.7Q83 41.3 84.2 38.8Q85.4 36.3 86.9 33.5Q88.2 31.1 89.7 29.6Q91.1 28.1 93.1 28.1Q93.6 28.1 94.4 28.3Q95.3 28.5 95.3 29.2Q95.3 29.7 94.7 29.7Q94.3 29.7 93.8 29.4Q93.3 29.2 93 29.2Q91.9 29.2 91.1 30.5Q90.3 31.8 90.3 33.3Q90.3 35 90.8 36.2Q91.4 37.5 92.1 38.7Q92.8 39.9 93.4 41.2Q93.9 42.4 93.9 43.8Q93.9 46.7 92.8 48.5Q91.7 50.3 89.9 51.2H89.9Q93.1 51.2 95.2 48.2Q97.3 45.2 99.3 40.4Q100 40.4 100 41Q98.9 43.7 97.5 46.2Q96.1 48.8 94.3 50.5Q92.4 52.2 89.7 52.2Q88.6 52.2 87.6 51.9Q86.2 52.2 84.6 52.2ZM83.7 45.9Q83.7 47.3 84.4 48.6Q85 50 86.8 50.6Q88.3 49.7 89.2 47.8Q90.1 45.9 90.1 43.9Q90.1 42.2 89.7 40.5Q89.3 38.7 89 37.1Q88.6 35.4 88.6 34.1Q88.6 33.6 88.6 33.3Q88.6 33 88.7 32.7Q87.6 34.3 86.5 36.5Q85.4 38.6 84.4 40.6Q83.3 42.6 82.5 43.8Q83.7 44 83.7 45.9ZM81.7 48.9Q81.7 49.8 82.4 50.6Q83 51.3 84.4 51.3Q85 51.3 85.5 51.2Q84.2 50.4 83.5 49.2Q82.7 48 82.7 46.4Q82.2 47 82 47.7Q81.7 48.3 81.7 48.9ZM93.5 52.3Q95.8 48 97.7 43.8Q99.7 39.5 101.8 35.6Q103 33.5 103.8 32.6Q104.6 31.7 106 31.7Q106.4 31.7 107 31.9Q107.5 32 108.1 32Q108.4 32 108.6 32Q107.8 32.4 106.4 34.3Q105.1 36.2 103.7 38.7Q102.4 41.1 101.3 43.3Q102.4 41.9 103.6 40.5Q104.9 39.2 106.4 37.9Q107.7 36.8 109.2 35.4Q110.6 34.1 112.1 33.1Q113.5 32.1 114.6 32.1Q115 32.1 115.1 32.2Q116.3 32.7 116.3 33.8Q116.3 34.1 116 34.8Q115.2 36.9 114 39Q112.7 41.1 111.7 43.3Q112.6 42.2 113.9 40.7Q115.3 39.1 116.6 37.9Q118 36.7 120 35.4Q122 34.1 124 33.1Q126 32.1 127.2 32.1Q127.6 32.1 127.8 32.2Q127.8 32.2 127.1 33.4Q126.5 34.5 125.5 36.4Q124.5 38.3 123.5 40.5Q122.5 42.6 121.6 44.5Q120.8 46.5 120.6 47.8Q120.4 48.6 120.4 49.2Q120.4 50.2 120.8 50.5Q121.1 50.8 121.6 50.8Q122.8 50.8 123.9 49.8Q125.1 48.8 126.2 47.2Q127.4 45.6 128.3 43.8Q129.2 42 129.9 40.4Q130.6 40.4 130.6 41Q130 42.6 129 44.5Q128 46.5 126.7 48.2Q125.5 50 124 51.1Q122.5 52.2 120.7 52.2Q119.5 52.2 118.3 51.4Q117.2 50.6 117.2 48.3Q117.2 45.8 118.4 43.4Q119.6 40.9 120.8 38.9Q121.4 37.8 121.4 37.2Q121.4 36.5 120.7 36.5Q120.1 36.5 119.1 37.1Q118 37.7 116.5 39.2Q115.5 40.1 114.2 41.7Q112.9 43.3 111.6 45.2Q110.3 47 109.3 48.8Q108.4 50.6 108.1 52Q107.2 52 106.6 51.2Q106.1 50.5 106.1 49.5Q106.1 49.3 106.1 49.1Q106.1 48.9 106.1 48.7Q106.4 46.8 107.1 45.5Q107.8 44.3 108.6 42.5Q109 41.7 109.6 40.7Q110.1 39.6 110.5 38.6Q110.9 37.7 110.9 37Q110.9 36.4 110.5 36.4Q109.9 36.4 109 36.9Q108.2 37.5 107.4 38.2Q106.6 38.9 106.2 39.2Q104.7 40.7 102.6 43.4Q100.4 46.1 97.9 51Q97.6 51.7 97.1 51.9Q96.6 52 95.6 52Q94.9 52 94.5 52Q94 52.1 93.5 52.3ZM131.6 52Q129.4 52 128.5 50.7Q127.6 49.4 127.6 47.7Q127.6 46.8 127.8 45.9Q128 45 128.3 44.2L132.3 33.9Q132.5 33.5 132.5 33.1Q132.5 32.5 132.2 32Q131.9 31.6 131.8 31.4L135.1 31.3Q136 31.2 136.3 31.5Q136.7 31.8 136.7 32.1Q136.7 32.5 136.3 33.5Q135.7 34.9 134.7 37.1Q133.7 39.2 132.7 41.5Q131.7 43.8 131 45.8Q130.3 47.7 130.3 48.8Q130.3 49.6 130.7 50.1Q131.1 50.7 132.1 50.7Q133.3 50.7 134.5 49.7Q135.8 48.7 136.9 47.1Q137.9 45.6 138.9 43.8Q139.8 42 140.5 40.4Q141.2 40.4 141.2 41Q140.6 42.5 139.6 44.4Q138.7 46.3 137.4 48Q136.2 49.7 134.7 50.9Q133.3 52 131.6 52ZM136.9 27.6Q136.1 27.6 135.6 27Q135 26.4 135 25.5Q135 24.5 135.8 23.7Q136.7 22.9 137.7 22.9Q138.5 22.9 139.1 23.4Q139.7 24 139.7 24.8Q139.7 25.9 138.9 26.7Q138.1 27.6 136.9 27.6ZM134.7 52.5Q136.9 48.1 138.8 43.8Q140.8 39.5 142.9 35.6Q144.1 33.5 145 32.6Q145.8 31.7 147.2 31.7Q147.7 31.7 148.2 31.9Q148.7 32 149.3 32Q149.6 32 149.8 32Q149 32.4 147.6 34.3Q146.3 36.2 144.9 38.7Q143.5 41.1 142.4 43.3Q143.6 41.9 144.8 40.5Q146.1 39.2 147.6 37.9Q149 36.6 151.1 35.3Q153.1 33.9 155 33Q156.9 32.1 158 32.1Q158.5 32.1 158.6 32.2Q158.6 32.2 158 33.4Q157.3 34.5 156.3 36.4Q155.3 38.3 154.3 40.5Q153.3 42.6 152.5 44.5Q151.7 46.5 151.4 47.8Q151.3 48.6 151.3 49.2Q151.3 50.2 151.6 50.5Q152 50.8 152.4 50.8Q153.5 50.8 154.7 49.8Q155.9 48.8 157.1 47.2Q158.2 45.6 159.1 43.8Q160.1 42 160.7 40.4Q161.5 40.4 161.5 41Q160.8 42.6 159.8 44.5Q158.8 46.5 157.6 48.2Q156.4 50 154.9 51.1Q153.4 52.2 151.6 52.2Q150.4 52.2 149.1 51.4Q147.8 50.6 147.8 48.3Q147.8 47.6 148 46.9Q148.1 46.1 148.4 45.2Q148.9 44 149.5 42.6Q150.2 41.3 151.7 38.9Q152.1 38.2 152.2 37.8Q152.3 37.5 152.3 37.2Q152.3 36.5 151.6 36.5Q151.1 36.5 150 37.1Q149 37.7 147.4 39.2Q145.9 40.7 143.8 43.3Q141.8 45.9 139.1 51.1Q138.7 51.9 138.1 51.9Q137.6 52 136.7 52.1Q136.1 52.1 135.6 52.1Q135.1 52.2 134.7 52.5ZM165.1 52.2Q162.8 52.2 161.1 50.8Q159.3 49.4 159.3 46.4Q159.3 44 160.4 41.2Q161.5 38.4 163.3 36Q165.2 33.6 167.4 32Q169.7 30.5 172 30.5Q173.1 30.5 174.2 31.2Q175.3 31.8 175.3 33.5Q175.3 35 174.1 36.8Q173 38.6 170.9 40.1Q170 40.8 168.6 41.4Q167.2 42 165.8 42.4Q164.5 42.8 163.6 42.8Q163.3 43.5 163 44.7Q162.7 45.9 162.7 47.1Q162.7 48.6 163.3 49.8Q163.9 51 165.5 51Q167.5 51 169.2 49.9Q170.9 48.8 172.3 47Q173.6 45.3 174.6 43.5Q175.6 41.7 176.1 40.4Q176.8 40.4 176.8 41Q176 42.6 175.1 44.6Q174.1 46.6 172.7 48.3Q171.4 50 169.5 51.1Q167.6 52.2 165.1 52.2ZM164 41.7Q164.8 41.7 166.8 41Q168.8 40.4 170.4 39Q172 37.7 172.8 36Q173.6 34.4 173.6 33.2Q173.6 31.9 172.7 31.9Q172 31.9 170.7 32.9Q169.4 33.8 167.6 36.1Q166.4 37.5 165.4 39.2Q164.4 40.9 164 41.7ZM193.1 51.1Q200.8 49.5 206.5 50.8Q209 51.4 209.2 51.5Q209.4 51.6 212.7 52.1Q220.9 53.3 221.6 53.8Q222.1 54.1 225.3 54Q228.6 53.8 229.2 54.2Q229.8 54.6 229.8 54.9Q229.8 55.3 229.2 55.8Q228.6 56.4 228 56.5Q227.2 56.7 226.6 56.8Q221.9 57.8 218.8 56.7Q209.8 53.5 206.4 52.6Q203.1 51.8 199.8 51.9Q197 52 194.8 52.9Q192.5 53.6 190.1 53.8Q187.7 54 186.5 53.5Q185.4 53 185 52.4Q184.5 51.9 184.3 50.9Q184 49.9 184.3 49.6Q184.6 49.4 185 49.7Q185.4 50 186.1 50.2Q186.8 50.4 187.5 51.1Q188.2 51.9 188.7 51.9Q189.3 51.9 193.1 51.1ZM185.7 18.1Q185.9 18.1 188 19.2Q190.1 20.3 190.3 20.5Q190.7 20.8 190.2 21.3Q189.8 21.8 189.8 22Q189.8 22.1 188.3 23.9Q186.8 25.8 186.8 26.2Q186.8 27.3 185.9 26.1Q185.5 25.6 185.2 24.8Q184.9 24 184.8 23.4Q184.8 22.8 185 21.3Q185.3 18.9 185.4 18.5Q185.6 18.1 185.7 18.1ZM211 17Q212.1 17.2 213 18.5Q213.5 19.3 213.6 19.6Q213.7 19.9 213.4 20Q213 20.3 213 20.5Q213 21 212.4 21.7Q211.9 22.4 211.3 22.8Q210.9 23.1 210.1 24.3Q209.3 25.4 209.2 25.9Q209.2 26.1 210.8 26.2Q213.3 26.4 214.3 27.4Q215.3 28.2 214.5 29.6Q213.9 30.5 214.4 30.9Q214.5 31 214.7 30.8Q215 30.7 216.1 31.7Q217.2 32.8 218.1 32.8Q218.8 32.8 220.6 32.1Q222.4 31.5 223.1 31Q223.8 30.4 224.4 30.4Q224.9 30.4 225.2 30Q225.7 29.4 227.4 29.8Q229.1 30.1 229.1 30.8Q229.1 31.1 228.1 32.4Q227.2 33.7 227 34.7Q226.8 35.8 226.4 36.4Q226.1 36.8 226.2 37.1Q226.3 37.4 226.8 38.2L227.7 39.4L227 40Q226.5 40.3 225.7 40.6Q224.9 40.9 224.6 40.6Q224.4 40.6 222 40.3Q217.7 39.8 217.9 39Q218.1 38.8 218.5 38.8Q218.9 38.8 219.6 38.4Q220.3 38 220.7 38Q221 38 221.9 37.6Q222.8 37.1 222.8 36.5Q222.8 35.8 223.4 34.7Q224.1 33.6 223.9 33.4Q223.7 33.3 222.8 33.7Q221.9 34 220.2 34.2L218.4 34.3L218.5 36.1Q218.6 37.9 218.1 38.4Q217.3 39.2 216.9 38.5Q216.7 38.2 216.3 38.2Q215.8 38.2 215.3 37.6Q214.6 37 214.1 32.6Q213.9 31.5 213.7 31.5Q213.6 31.5 213.1 32.5L211.8 35.1Q211.1 36.6 210.6 38.8Q210.2 41 209.7 42.5Q209.2 44 209.2 44.9Q209.2 45.5 209 45.7Q208.9 46 208.3 46.2Q207.4 46.5 206.9 46.2Q206.4 46 204.9 44.4Q203.9 43.2 203 41.9Q202.2 40.5 202.2 39.9Q202.2 39.1 203.2 39.8Q203.5 40 203.8 40.3Q204.5 41 205.4 41.5Q206.4 42 207 42Q207.7 42 208.1 41.4Q208.4 40.8 208.8 39Q209.2 37.1 210.1 33.6Q211.5 27.8 210.6 27.2Q210.2 26.9 209.2 27.2Q208.4 27.4 208.1 27.8Q207.7 28.1 207.1 29.4Q204 35.1 202 37.7Q201.1 38.7 199.6 41.7Q198 44.7 197.6 45.2Q197.3 45.7 195.7 47.1Q194.2 48.5 193.6 48.9Q193.1 49.2 193.1 49.3Q193.1 49.5 193.3 49.8Q193.6 50.3 193.2 50.6Q192.8 50.8 191.7 50.5Q190.6 50.2 190.1 49.8Q188 47.6 186.8 45.2Q186.2 44 185.5 41.5Q184.7 38.9 184.7 38Q184.7 36.5 184.2 36.5Q183.9 36.5 182.7 35.8Q181.5 35 181.4 34.1Q181.2 33.2 181.4 33Q181.6 32.8 182.3 33.2Q183 33.8 184.8 34Q186.8 34 187.3 34.6Q187.8 35.1 187.8 37.1Q187.8 39.2 187.6 39.7Q187.4 40.1 187.6 42.2Q187.8 43.6 188 44.3Q188.2 45 188.9 46Q190.9 49.2 192 48.8Q192.3 48.6 192.4 48.1Q192.6 47.5 193.5 46.4Q194.5 45.4 195.9 43.5L198 40.3Q200.6 36.5 203 32.6Q205.4 28.8 205.4 28.4Q205.4 28.2 205.3 28.2Q205.3 28.2 204.9 28.3Q204.6 28.4 204 28.6Q203.5 28.9 202.6 29.3Q200.3 30.4 198.5 31Q197.3 31.4 196.8 31.4Q196.4 31.4 195.4 31.1Q193.6 30.5 193 30.3Q192.5 30 192.2 29.4Q191.8 28.6 191.8 28.5Q191.8 28.4 193.3 28.4Q194.8 28.4 198.6 27.5Q202.5 26.6 204.6 26.4L206.7 26.3L208.1 22.9Q209.5 19.5 209.5 18.7Q209.5 17.9 209.7 17.4Q209.9 16.9 210 16.8Q210.2 16.8 211 17Z"/></svg></footer>
+<div id="bar" role="group" aria-label="播放控制">
+  <button id="bprev">上一段</button><button id="bplay" class="main"></button><button id="bnext">下一段</button><button id="bloop">不重複</button>
+</div>
 <div id="toast" role="status" hidden><span></span><button hidden>復原</button></div>
 <script>//---------------------------------------------------------------------
 //
@@ -2495,7 +2518,7 @@ function parseUrl(x){
 // 沒用到效果的段落維持短格式，舊連結也照樣能讀
 const row=c=>[c.v,c.s,c.e,c.n,...(c.r!==1||c.fi||c.fo?[c.r,c.fi,c.fo]:[])];
 function encode(){
-  const b=new TextEncoder().encode(JSON.stringify([1,list.t,list.c.map(row)]));
+  const b=new TextEncoder().encode(JSON.stringify([$('canEdit').checked?1:2,list.t,list.c.map(row)]));
   return btoa(Array.from(b,x=>String.fromCharCode(x)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 function clean(t,c){
@@ -2504,8 +2527,8 @@ function clean(t,c){
 }
 function decode(h){
   const raw=atob(h.replace(/-/g,'+').replace(/_/g,'/')),d=JSON.parse(new TextDecoder().decode(Uint8Array.from(raw,c=>c.charCodeAt(0))));
-  if(d[0]!==1)throw 0;
-  const r=clean(d[1],d[2]);if(!r.c.length)throw 0;return r;
+  if(d[0]!==1&&d[0]!==2)throw 0;
+  const r=clean(d[1],d[2]);if(!r.c.length)throw 0;r.lock=d[0]===2;return r;
 }
 const shareUrl=()=>location.href.split('#')[0]+'#p='+encode();
 /* 每堂課可以各存一份，都留在這台裝置的瀏覽器 */
@@ -2538,8 +2561,8 @@ function draw(){
   sel=Math.min(sel,list.c.length-1);if(sel<0&&has)sel=Math.max(cur,0);
   drawList();drawEd();
   (has&&!view?$('addEnd'):$('addTop')).append($('add'));
-  $('empty').hidden=has;$('share').hidden=!has||view;$('add').hidden=view;$('viewBar').hidden=!view;
-  for(const b of['all','pause','prev','next'])$(b).disabled=!has;
+  $('empty').hidden=has;$('share').hidden=!has||view;$('add').hidden=view;$('viewBar').hidden=!view;$('fork').hidden=!!list.lock;
+  for(const b of['all','pause','prev','next','bprev','bplay','bnext'])$(b).disabled=!has;$('bar').hidden=!has;
   $('title').textContent=view&&list.t?list.t:'音樂段落串接';
   drawLine();mark2();
 }
@@ -2571,7 +2594,7 @@ function select(i){
   sel=i;const c=list.c[i];touched=c.s;fit(c);drawEd();
   if(ready&&loaded!==c.v){say('');cur=i;mode='free';armed=false;load(c,c.s,null,false)}
   mark2();
-  const r=$('ed').getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)(innerWidth<840?document.querySelector('.stage'):$('ed')).scrollIntoView({block:'start'});
+  const r=$('ed').getBoundingClientRect();if(r.top<(innerWidth<840?280:0)||r.top>innerHeight*.6)$('ed').scrollIntoView({block:'start'});
 }
 function drawEd(){
   const E=$('ed');E.textContent='';E.hidden=view||sel<0;drag=null;if(E.hidden)return;
@@ -2596,7 +2619,8 @@ function drawEd(){
     h.onkeydown=ev=>{const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[ev.key];if(d){ev.preventDefault();if(setTime(k,Math.max(0,Math.round(((c[k]??total(c))+d*(ev.shiftKey?5:.5))*10)/10))){touched=c[k];audition(k)}}};return h};
   const T=el('div',{className:'trim',id:'trim'},el('div',{className:'sel'}),H('s','開始的把手'),H('e','結束的把手'),el('div',{className:'ph'}));
   E.append(el('h2',{textContent:'剪第 '+(i+1)+' 段'}),el('p',{className:'src',id:'tip'}),T,el('div',{className:'axis',id:'axis'}),
-    el('div',{className:'row zoom'},el('div',{className:'row'},B('縮小',()=>zoom(2)),B('放大',()=>zoom(.5)),B('整首',()=>{fit(c,true);place()})),B('播放這段',()=>start(i,'one'))),
+    el('div',{className:'row',style:'margin:4px 0 8px'},B('',edPlay,{id:'edplay'}),B('從頭聽這段',()=>start(i,'one'))),
+    el('div',{className:'row zoom'},el('div',{className:'row'},B('縮小',()=>zoom(2)),B('放大',()=>zoom(.5)),B('整首',()=>{fit(c,true);place()}))),
     el('div',{className:'times'},field('s','開始','0:00'),field('e','結束','到結尾')),
     el('div',{className:'fx'},pick('r','速度',RATES,x=>x===1?'原速':x+' 倍'),pick('fi','淡入',FADES,x=>x?x+' 秒':'無'),pick('fo','淡出',FADES,x=>x?x+' 秒':'無')),
     el('label',{htmlFor:'en',textContent:'段落名稱'}),nm,
@@ -2606,8 +2630,11 @@ function drawEd(){
       B('刪除',()=>del(i),{className:'text'})));
   T.onpointerdown=down;T.onpointermove=ev=>{if(drag&&drag.id===ev.pointerId){drag.x=ev.clientX;moveDrag()}};
   T.onpointerup=up;T.onpointercancel=ev=>{if(drag&&drag.id===ev.pointerId){const d=drag;endDrag();if(d.k!=='p'){c.s=d.s;c.e=d.e;sync()}place()}};
-  place();
+  place();mark2();
 }
+// 編輯區的播放鍵：播放中是暫停，停在半路是繼續，其他時候播放這段
+const edOn=()=>ready&&cur===sel&&loaded===list.c[sel]?.v&&mode!=='done';
+function edPlay(){if(edOn()&&(state===1||state===3))player.pauseVideo();else if(edOn()&&state===2)player.playVideo();else start(sel,'one')}
 const X=(t,w)=>PAD+(t-win[0])/(win[1]-win[0])*(w-2*PAD);
 function place(){
   const T=$('trim');if(!T)return;
@@ -2696,18 +2723,26 @@ T.onpointerdown=ev=>{if(ev.button||!list.c.length)return;T.setPointerCapture(ev.
 T.onpointermove=ev=>{if(scrub){scrub=at(ev.clientX);show()}};
 T.onpointerup=()=>{if(scrub){const d=scrub;scrub=null;start(d.i,'seq',d.t)}};
 T.onpointercancel=()=>{scrub=null;mark2()};}
+const ICON={true:'M5 3h4v14H5zM11 3h4v14h-4z',false:'M5 3l12 7-12 7z'};
+function face(b,t,on){
+  if(b.dataset.t===t)return;b.dataset.t=t;
+  b.innerHTML='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="'+ICON[on]+'"/></svg>';b.append(t);
+}
 function mark2(){
   if(scrub)return;
   [...$('tl').children].forEach((b,i)=>{b.classList.toggle('on',i===cur);b.querySelector('i')?.remove();if(i===cur)b.append(el('i'))});
   [...$('list').children].forEach((b,i)=>b.classList.toggle('on',i===(view?cur:sel)));
-  $('pause').textContent=state===1||state===3?'暫停':'繼續';
+  const on=state===1||state===3,mid=state===2&&mode!=='done',t=on?'暫停':mid?'繼續':'播放';
+  face($('pause'),t,on);face($('bplay'),t,on);
+  if($('edplay')){const e=edOn();face($('edplay'),e&&on?'暫停':e&&mid?'繼續':'播放這段',e&&on)}
   const c=list.c[cur];
-  $('nowName').textContent=c?(mode==='free'?'整首：'+(titles[c.v]||label(cur)):'第 '+(cur+1)+' 段，共 '+list.c.length+' 段'+(c.n?'：'+c.n:'')):'';
+  $('nowName').textContent=c?(mode==='free'?'整首：'+(titles[c.v]||label(cur)):'第 '+(cur+1)+'／'+list.c.length+' 段'+(c.n?'：'+c.n:'')):'';
 }
 let shareT;
 function changed(){save();clearTimeout(shareT);shareT=setTimeout(drawShare,150)}
 function drawShare(){
   if(view||!list.c.length)return;
+  $('kind').textContent=$('canEdit').checked?'對方打開後可以改成自己的版本，也能接進別的清單。':'對方打開後只能播放，不能修改。';
   const u=shareUrl();$('link').value=u;
   try{const q=qrcode(0,'L');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});$('qr').hidden=false}catch{$('qr').hidden=true}
 }
@@ -2849,20 +2884,23 @@ function cueFirst(){cur=0;mode=view?'seq':'free';armed=false;began=Date.now();co
 
 /* ---------- 按鈕 ---------- */
 $('all').onclick=()=>start(0,'seq');
-$('pause').onclick=()=>{
+$('pause').onclick=$('bplay').onclick=()=>{
   if(!ready)return;
   if(state===1||state===3)player.pauseVideo();
   else if(mode==='done'||cur<0||!loaded)start(Math.max(cur,0),'seq');
   else player.playVideo();
 };
-$('prev').onclick=()=>start(Math.max(0,cur-1),'seq');
-$('next').onclick=()=>{if(cur+1<list.c.length)start(cur+1,'seq');else if(loop)start(0,'seq');else toast('已經是最後一段')};
-$('loop').onclick=()=>{loop=(loop+1)%3;$('loop').textContent=['不重複','重複全部','重複這段'][loop];$('loop').classList.toggle('sel',!!loop)};
+$('prev').onclick=$('bprev').onclick=()=>start(Math.max(0,cur-1),'seq');
+$('next').onclick=$('bnext').onclick=()=>{if(cur+1<list.c.length)start(cur+1,'seq');else if(loop)start(0,'seq');else toast('已經是最後一段')};
+$('loop').onclick=$('bloop').onclick=()=>{loop=(loop+1)%3;for(const k of['loop','bloop']){$(k).textContent=['不重複','重複全部','重複這段'][loop];$(k).classList.toggle('sel',!!loop)}};
+// 電腦按空白鍵播放或暫停；正在打字或選按鈕時不攔
+addEventListener('keydown',ev=>{if(ev.key===' '&&!ev.target.closest('input,select,button,a')&&list.c.length){ev.preventDefault();$('pause').click()}});
 $('add').onsubmit=ev=>{
   ev.preventDefault();
   const sh=$('url').value.match(/#p=([\w-]+)/);
   if(sh){
     let d;try{d=decode(sh[1])}catch{$('urlErr').textContent='這個清單連結不完整，請對方重新複製一次。';$('url').setAttribute('aria-invalid',true);return}
+    if(d.lock){$('urlErr').textContent='這份清單只能播放。要接進來，請對方勾選「讓對方也能編輯」再傳一次。';$('url').setAttribute('aria-invalid',true);return}
     const first=!list.c.length;
     d.c.forEach((c,k)=>{c.n=((d.t?d.t+'：':'')+(c.n||'第 '+(k+1)+' 段')).slice(0,40);list.c.push(c)});
     $('url').value='';changed();draw();if(first&&ready)cueFirst();
@@ -2873,11 +2911,12 @@ $('add').onsubmit=ev=>{
   if(r.err){$('url').focus();return}
   list.c.push({v:r.id,s:r.s,e:null,n:'',r:1,fi:0,fo:0});$('url').value='';$('url').blur();
   const i=list.c.length-1,idle=state!==1||mode==='free';if(idle)sel=i;changed();draw();if(idle){touched=r.s;fit(list.c[i]);place()}
-  if(idle){browse(i,false);if(innerWidth<840)document.querySelector('.stage').scrollIntoView()}   // 正在連續播放時不打斷
+  if(idle){browse(i,false);if(innerWidth<840)$('ed').scrollIntoView({block:'start'})}   // 正在連續播放時不打斷
   toast('已加入第 '+(i+1)+' 段');
 };
 $('url').oninput=()=>{$('urlErr').textContent='';$('url').setAttribute('aria-invalid',false)};
 $('name').oninput=()=>{list.t=$('name').value.trim();changed()};
+$('canEdit').onchange=drawShare;
 $('link').onfocus=()=>$('link').select();
 $('copy').onclick=async()=>{
   drawShare();
